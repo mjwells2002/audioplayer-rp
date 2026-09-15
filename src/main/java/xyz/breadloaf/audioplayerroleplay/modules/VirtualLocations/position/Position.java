@@ -72,7 +72,7 @@ public class Position {
     public BlockPos blockPos() {
         Vec3i vec3i = vec3i();
         if (vec3i != null) {
-            return new BlockPos(vec3i);
+            return new BlockPos(vec3i.getX(),vec3i.getY(),vec3i.getZ());
         }
         return null;
     }
