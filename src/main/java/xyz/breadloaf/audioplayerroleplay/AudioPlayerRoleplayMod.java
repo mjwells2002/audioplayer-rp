@@ -91,7 +91,6 @@ public class AudioPlayerRoleplayMod implements ModInitializer {
                     CopyCommands.class,
                     PositionCommands.class
             );
-            //builder.setPermissionManager(RoleplayPermissionManager.INSTANCE);
             builder.build();
         });
 

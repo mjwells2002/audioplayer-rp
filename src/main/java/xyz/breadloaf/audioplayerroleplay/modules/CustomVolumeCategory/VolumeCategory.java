@@ -1,9 +1,7 @@
 package xyz.breadloaf.audioplayerroleplay.modules.CustomVolumeCategory;
 
-
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -13,21 +11,25 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeConverter;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeSupplier;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
-import java.util.concurrent.CompletableFuture;
+import net.minecraft.server.MinecraftServer;
 
+import java.util.concurrent.CompletableFuture;
 
 public class VolumeCategory {
     public static final DynamicCommandExceptionType INVALID_VOLUME_CATEGORY = new DynamicCommandExceptionType(o -> Component.literal("Invalid category id: " + o));
 
     public static class Supplier implements ArgumentTypeSupplier<CommandSourceStack, CategoryManager.UserVolumeCategory, String> {
         public ArgumentType<String> get() {
-            return StringArgumentType.string();
+            return StringArgument.string();
         }
 
         public SuggestionProvider<CommandSourceStack> getSuggestionProvider() {
-            return new VolumeCategory.SuggestionsProvider();
+            return SuggestionProviders.serverOnly(new VolumeCategory.SuggestionsProvider());
         }
     }
 
@@ -54,9 +56,15 @@ public class VolumeCategory {
         }
     }
 
-    public static final class SuggestionsProvider implements SuggestionProvider<CommandSourceStack> {
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
-            return SharedSuggestionProvider.suggest(CategoryManager.CATEGORIES.keySet(), builder);
+    public static final class SuggestionsProvider implements ServerOnlyCustomSuggestion {
+
+        @Override
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
+            for (String category : CategoryManager.CATEGORIES.keySet()) {
+                builder.suggest(category);
+            }
+            return builder.buildFuture();
         }
+
     }
 }

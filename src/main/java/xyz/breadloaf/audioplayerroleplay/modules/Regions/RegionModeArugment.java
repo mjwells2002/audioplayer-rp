@@ -3,7 +3,6 @@ package xyz.breadloaf.audioplayerroleplay.modules.Regions;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -13,11 +12,14 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeConverter;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeSupplier;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 
@@ -26,11 +28,11 @@ public class RegionModeArugment {
 
     public static class Supplier implements ArgumentTypeSupplier<CommandSourceStack, RegionMode, String> {
         public ArgumentType<String> get() {
-            return StringArgumentType.string();
+            return StringArgument.string();
         }
 
         public SuggestionProvider<CommandSourceStack> getSuggestionProvider() {
-            return new RegionModeArugment.SuggestionsProvider();
+            return SuggestionProviders.serverOnly(new RegionModeArugment.SuggestionsProvider());
         }
     }
 
@@ -57,9 +59,13 @@ public class RegionModeArugment {
         }
     }
 
-    public static final class SuggestionsProvider implements SuggestionProvider<CommandSourceStack> {
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
-            return SharedSuggestionProvider.suggest(Arrays.stream(RegionMode.values()).map(RegionMode::toString), builder);
+    public static final class SuggestionsProvider implements ServerOnlyCustomSuggestion {
+
+        @Override
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
+            Arrays.stream(RegionMode.values()).map(RegionMode::toString).forEach(builder::suggest);
+            return builder.buildFuture();
         }
+
     }
 }

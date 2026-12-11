@@ -1,2 +1,2 @@
 Requires Audioplayer >2.5.0
-- Support 26.3
+- Support 26.4

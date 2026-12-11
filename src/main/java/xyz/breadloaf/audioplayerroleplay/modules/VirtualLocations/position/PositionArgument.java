@@ -1,9 +1,7 @@
 package xyz.breadloaf.audioplayerroleplay.modules.VirtualLocations.position;
 
-import com.google.common.collect.Lists;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -12,23 +10,23 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeConverter;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeSupplier;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
-import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
-import net.minecraft.commands.arguments.coordinates.Coordinates;
-import net.minecraft.core.BlockPos;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class PositionArgument {
     public static class PositionArgumentSupplier implements ArgumentTypeSupplier<CommandSourceStack, Position, String> {
         public ArgumentType<String> get() {
-            return StringArgumentType.string();
+            return StringArgument.string();
         }
 
         public SuggestionProvider<CommandSourceStack> getSuggestionProvider() {
-            return new PositionArgumentSuggestionProvider();
+            return SuggestionProviders.serverOnly(new PositionArgumentSuggestionProvider());
         }
     }
 
@@ -41,13 +39,15 @@ public class PositionArgument {
         }
     }
 
-    public static final class PositionArgumentSuggestionProvider implements SuggestionProvider<CommandSourceStack> {
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
-            List<String> list = Lists.newArrayList();
+    public static final class PositionArgumentSuggestionProvider implements ServerOnlyCustomSuggestion {
 
-            list.addAll(PositionManager.getKeys());
-
-            return SharedSuggestionProvider.suggest(list, builder);
+        @Override
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
+            for (String pos : PositionManager.getKeys()) {
+                builder.suggest(pos);
+            }
+            return builder.buildFuture();
         }
+
     }
 }

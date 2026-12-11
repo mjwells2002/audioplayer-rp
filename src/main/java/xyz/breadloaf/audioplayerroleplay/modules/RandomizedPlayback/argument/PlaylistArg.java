@@ -1,9 +1,7 @@
 package xyz.breadloaf.audioplayerroleplay.modules.RandomizedPlayback.argument;
 
-
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -13,26 +11,27 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeConverter;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeSupplier;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import xyz.breadloaf.audioplayerroleplay.modules.RandomizedPlayback.PlaylistFile;
 import xyz.breadloaf.audioplayerroleplay.modules.RandomizedPlayback.PlaylistManager;
-import xyz.breadloaf.audioplayerroleplay.modules.Regions.RegionManager;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
-
 
 public class PlaylistArg {
     public static final DynamicCommandExceptionType INVALID_PLAYLIST = new DynamicCommandExceptionType(o -> Component.literal("Invalid playlist id: " + o));
 
     public static class Supplier implements ArgumentTypeSupplier<CommandSourceStack, PlaylistFile.Playlist, String> {
         public ArgumentType<String> get() {
-            return StringArgumentType.string();
+            return StringArgument.string();
         }
 
         public SuggestionProvider<CommandSourceStack> getSuggestionProvider() {
-            return new SuggestionsProvider();
+            return SuggestionProviders.serverOnly(new SuggestionsProvider());
         }
     }
 
@@ -51,12 +50,18 @@ public class PlaylistArg {
         }
     }
 
-    public static final class SuggestionsProvider implements SuggestionProvider<CommandSourceStack> {
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+    public static final class SuggestionsProvider implements ServerOnlyCustomSuggestion {
+
+        @Override
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
             if (PlaylistManager.PLAYLISTS != null) {
-                SharedSuggestionProvider.suggest(PlaylistManager.PLAYLISTS.playlists.keySet(), builder);
+                for (String playlist : PlaylistManager.PLAYLISTS.playlists.keySet()) {
+                    builder.suggest(playlist);
+                }
             }
-            return SharedSuggestionProvider.suggest(List.of(""), builder);
+
+            return builder.buildFuture();
         }
+
     }
 }

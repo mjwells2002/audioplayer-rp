@@ -116,7 +116,7 @@ public class RegionsModule implements IUserFacingModule {
 
     @Override
     public void registerArgumentTypes(ArgumentTypeRegistry argumentTypeRegistry) {
-        argumentTypeRegistry.register(Region.class, new RegionArugment.Supplier(), new RegionArugment.TypeConverter());
+        argumentTypeRegistry.register(Region.class, new RegionArgument.Supplier(), new RegionArgument.TypeConverter());
         argumentTypeRegistry.register(RegionMode.class, new RegionModeArugment.Supplier(), new RegionModeArugment.TypeConverter());
     }
 

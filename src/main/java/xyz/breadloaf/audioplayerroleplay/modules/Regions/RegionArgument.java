@@ -3,7 +3,6 @@ package xyz.breadloaf.audioplayerroleplay.modules.Regions;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -13,24 +12,25 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeConverter;
 import de.maxhenkel.admiral.argumenttype.ArgumentTypeSupplier;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
-import xyz.breadloaf.audioplayerroleplay.modules.CustomVolumeCategory.CategoryManager;
+import net.minecraft.server.MinecraftServer;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-
-public class RegionArugment {
+public class RegionArgument {
     public static final DynamicCommandExceptionType INVALID_REGION = new DynamicCommandExceptionType(o -> Component.literal("Invalid region id: " + o));
 
     public static class Supplier implements ArgumentTypeSupplier<CommandSourceStack, Region, String> {
         public ArgumentType<String> get() {
-            return StringArgumentType.string();
+            return StringArgument.string();
         }
 
         public SuggestionProvider<CommandSourceStack> getSuggestionProvider() {
-            return new RegionArugment.SuggestionsProvider();
+            return SuggestionProviders.serverOnly(new RegionArgument.SuggestionsProvider());
         }
     }
 
@@ -57,12 +57,18 @@ public class RegionArugment {
         }
     }
 
-    public static final class SuggestionsProvider implements SuggestionProvider<CommandSourceStack> {
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+    public static final class SuggestionsProvider implements ServerOnlyCustomSuggestion {
+
+        @Override
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) {
             if (RegionManager.REGIONS != null) {
-                SharedSuggestionProvider.suggest(RegionManager.REGIONS.id_to_minmax.keySet(), builder);
+                for (String region : RegionManager.REGIONS.id_to_minmax.keySet()) {
+                    builder.suggest(region);
+                }
             }
-            return SharedSuggestionProvider.suggest(List.of(""), builder);
+
+            return builder.buildFuture();
         }
+
     }
 }
